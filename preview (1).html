@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Minecraft 3D Switch Test</title>
+<style>
+  body { margin:0; overflow:hidden; }
+  canvas { display:block; }
+</style>
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+// === Setup scène ===
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb); // ciel bleu
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+// === Lumière ===
+const light = new THREE.DirectionalLight(0xffffff, 1);
+light.position.set(5,10,7);
+scene.add(light);
+
+// === Monde de cubes (10x10) ===
+const cubes = [];
+const size = 1;
+for(let i=0;i<10;i++){
+  for(let j=0;j<10;j++){
+    const geometry = new THREE.BoxGeometry(size,size,size);
+    const material = new THREE.MeshStandardMaterial({color: new THREE.Color(`hsl(${(i+j)*36},70%,50%)`)});
+    const cube = new THREE.Mesh(geometry, material);
+    cube.position.set(i-size*5, 0, j-size*5);
+    scene.add(cube);
+    cubes.push(cube);
+  }
+}
+
+// === Joueur ===
+const playerGeometry = new THREE.BoxGeometry(0.5,0.5,0.5);
+const playerMaterial = new THREE.MeshStandardMaterial({color: 0xff0000});
+const player = new THREE.Mesh(playerGeometry, playerMaterial);
+player.position.set(0,0.25,0);
+scene.add(player);
+
+// Camera suit le joueur
+camera.position.set(0,5,5);
+camera.lookAt(player.position);
+
+// === Détection Switch ===
+const isSwitch = navigator.userAgent.includes("Nintendo");
+
+// === Input ===
+const keys = {};
+window.addEventListener('keydown', e=>keys[e.key]=true);
+window.addEventListener('keyup', e=>keys[e.key]=false);
+
+// === Gamepad / Joy-Con ===
+function handleGamepads(){
+  const gps = navigator.getGamepads();
+  if(!gps) return;
+  for(const gp of gps){
+    if(gp){
+      // Joystick gauche
+      player.position.x += gp.axes[0]*0.1;
+      player.position.z += gp.axes[1]*0.1;
+      // Boutons A (0) / B (1)
+      if(gp.buttons[0].pressed) player.material.color.set(0x00ff00);
+      if(gp.buttons[1].pressed) player.material.color.set(0x0000ff);
+    }
+  }
+}
+
+// === Boucle principale ===
+function animate(){
+  requestAnimationFrame(animate);
+
+  if(!isSwitch){
+    if(keys['ArrowUp']) player.position.z -= 0.1;
+    if(keys['ArrowDown']) player.position.z += 0.1;
+    if(keys['ArrowLeft']) player.position.x -= 0.1;
+    if(keys['ArrowRight']) player.position.x += 0.1;
+    if(keys['z']) player.material.color.set(0x00ff00);
+    if(keys['x']) player.material.color.set(0x0000ff);
+  } else {
+    handleGamepads();
+  }
+
+  // Camera suit le joueur
+  camera.position.x = player.position.x;
+  camera.position.z = player.position.z + 5;
+  camera.lookAt(player.position);
+
+  renderer.render(scene,camera);
+}
+animate();
+
+// === Resize ===
+window.addEventListener('resize', ()=>{
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>
